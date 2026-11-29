@@ -1,0 +1,984 @@
+{
+  "name": "02 N-Pulse-SCRM",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "# 🛠️ Employee Report Update API\n**Endpoint:** `POST /webhook/employee-report-update`  |  **Caller:** employee portal (GitHub Pages)  |  **Auth:** Supabase JWT in `Authorization` header\n\n**Flow:** 🔐 Authenticate → 🔎 Authorize → ✅ Validate & Update → 📧 Notify & Backup\n\n| Code | Meaning | Returned by |\n|---|---|---|\n| 200 | Updated successfully | `Respond OK` |\n| 400 | Invalid status / reply | `Respond Invalid Update` |\n| 401 | Missing / invalid token | `Respond 401` |\n| 403 | Report belongs to another department | `Respond 403` |\n| 404 | Report not found | `Respond 404` |\n\n_Failure responses sit in the lower lane of each section · Email + Sheets steps use `onError: continue`, so they never block the 200 response._",
+        "height": 360,
+        "width": 2848
+      },
+      "id": "b099834b-5ec3-4900-84e0-583d76c66be7",
+      "name": "Note 0 - Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        288,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 🔐 1. Authentication\nReceive the request and verify the Supabase access token against `/auth/v1/user`.\n\n- ❌ No valid user → **401 Unauthorized**",
+        "height": 640,
+        "width": 640,
+        "color": 7
+      },
+      "id": "6256cc7e-8738-42a2-b45d-45af615928f0",
+      "name": "Note 1 - Employee Authentication",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        288,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 🔎 2. Lookup & Access Control\nLoad the employee and the target report by `tracking_id`, then check ownership.\n\n- ❌ Report missing → **404 Not Found**\n- ❌ Different department → **403 Forbidden**",
+        "height": 640,
+        "width": 800,
+        "color": 4
+      },
+      "id": "6f952fd7-45c4-421c-8458-914ad005eb94",
+      "name": "Note 2 - Report Authorization",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        960,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## ✅ 3. Validate & Update\nAllowed status: `Pending` · `In Progress` · `Resolved`. Reply: required, max 2000 chars. Then update the report in Supabase.\n\n- ❌ Invalid input → **400 Bad Request**",
+        "height": 640,
+        "width": 480,
+        "color": 5
+      },
+      "id": "297d8820-dd30-424f-bd85-b828064681d8",
+      "name": "Note 3 - Validate and Update",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1792,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 📧 4. Citizen Notification & Backup\nIf the citizen has an email, send the status update (Arabic RTL template). Then sync the result and email outcome to Google Sheets and return **200 OK**.\n\n- No email → skips straight to the Sheets backup",
+        "height": 640,
+        "width": 832,
+        "color": 6
+      },
+      "id": "31b888cd-6e32-48f4-9b40-8761c3def115",
+      "name": "Note 4 - Notify and Backup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2304,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "employee-report-update",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "https://undertestttt123.github.io"
+        }
+      },
+      "id": "3111f079-f4cf-443d-819b-b654998713ae",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        352,
+        816
+      ],
+      "webhookId": "6c62972e-fa8b-4358-8e15-db1deb6d089f"
+    },
+    {
+      "parameters": {
+        "url": "https://jsnxswhycajkypmtoonk.supabase.co/auth/v1/user",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "sb_publishable_a1Wy6_8tyTydPkcijKQYpQ_2650iOqk"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{ $json.headers.authorization }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "67ae382b-d33f-4654-a366-53d5ee847152",
+      "name": "Verify Employee Token",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        576,
+        816
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "98670510-d7ad-48b2-9d1a-7430cfa94072",
+              "leftValue": "={{ !!$json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "74ea4ce2-9006-48b0-adf4-a94be4a045e1",
+      "name": "Is Logged-in Employee?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        800,
+        816
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "employees",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "auth_user_id",
+              "keyValue": "={{ $('Verify Employee Token').first().json.id }}"
+            }
+          ]
+        }
+      },
+      "id": "8d4d0f89-844f-46a2-83a9-3b8060193169",
+      "name": "Get Employee",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        992,
+        816
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "ERrRAf8S8ivE1JD4",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "reports",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "tracking_id",
+              "keyValue": "={{ $('Webhook').first().json.body.tracking_id }}"
+            }
+          ]
+        }
+      },
+      "id": "801598cc-1872-4391-8f89-4f101218a935",
+      "name": "Get a row",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1184,
+        816
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "ERrRAf8S8ivE1JD4",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1a1f0a2-1111-4a11-9a11-000000000001",
+              "leftValue": "={{ $json.id !== undefined && $json.id !== null }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "159bce9f-5742-4a53-82f0-4cfb661d7c4c",
+      "name": "Report Exists?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1360,
+        816
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "99a326ef-d6e2-4fc2-892f-c08827668b3c",
+              "leftValue": "={{ !!$('Get Employee').first().json.id && $('Get Employee').first().json.department_id != null && $('Get a row').first().json.department_id != null && Number($('Get Employee').first().json.department_id) === Number($('Get a row').first().json.department_id) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "55c28733-6ded-4c69-b7c7-087458ee4725",
+      "name": "Same Department?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1600,
+        816
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "fc922886-9756-4904-a4c8-c7f1625fd966",
+              "leftValue": "={{ ['Pending', 'In Progress', 'Resolved'].includes(String($('Webhook').first().json.body.status || '')) && typeof $('Webhook').first().json.body.employee_reply === 'string' && $('Webhook').first().json.body.employee_reply.trim().length > 0 && $('Webhook').first().json.body.employee_reply.length <= 2000 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "2a0a467d-1959-4464-8872-a46d7c70a0c9",
+      "name": "Validate Update",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1920,
+        816
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "reports",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Get a row').first().json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "status",
+              "fieldValue": "={{ $('Webhook').first().json.body.status }}"
+            },
+            {
+              "fieldId": "employee_reply",
+              "fieldValue": "={{ $('Webhook').first().json.body.employee_reply.trim() }}"
+            },
+            {
+              "fieldId": "updated_at",
+              "fieldValue": "={{ $now.toISO() }}"
+            }
+          ]
+        }
+      },
+      "id": "9b0dd5c7-ce47-41ca-9b63-be351952112d",
+      "name": "Update Report",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2144,
+        816
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "ERrRAf8S8ivE1JD4",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1a1f0a2-7777-4a77-9a77-000000000007",
+              "leftValue": "={{ $('Get a row').first().json.email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "db4c49b8-cae0-4809-aff6-56c74a3af358",
+      "name": "Citizen Has Email?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2352,
+        816
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Get a row').first().json.email }}",
+        "subject": "=تحديث البلاغ رقم {{ $('Get a row').first().json.tracking_id }}",
+        "message": "=\n<div dir=\"rtl\" style=\"font-family:Arial,Tahoma,sans-serif;background-color:#f3f6fa;padding:30px 15px;color:#263445;line-height:1.8;\">\n\n  <div style=\"max-width:620px;margin:auto;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e5eaf0;\">\n\n    <!-- Header -->\n    <div style=\"background:#17365d;padding:28px 30px;text-align:right;color:#ffffff;\">\n      <div style=\"font-size:23px;font-weight:bold;letter-spacing:1px;\">N-PULSE</div>\n      <div style=\"font-size:19px;font-weight:bold;margin-top:12px;\">تم تحديث حالة بلاغك 🔔</div>\n      <div style=\"font-size:13px;color:#d9e5f3;margin-top:5px;\">نحرص على متابعة بلاغك وإطلاعك على آخر المستجدات</div>\n    </div>\n\n    <!-- Main Content -->\n    <div style=\"padding:28px 25px;\">\n\n      <p style=\"font-size:15px;margin:0 0 18px;\">\n        مرحباً {{ $('Get a row').first().json.citizen_name }}،\n      </p>\n\n      <p style=\"font-size:14px;margin:0 0 25px;color:#526174;\">\n        نود إعلامك بأنه تم تحديث حالة البلاغ الخاص بك، وسنقوم بمراجعة الحالة ومتابعتها.\n      </p>\n\n      <!-- Tracking ID -->\n      <div style=\"background:#f0f5fb;border:1px solid #dce6f2;border-radius:9px;padding:20px;margin-bottom:28px;\">\n        <div style=\"font-size:12px;color:#64748b;\">رقم البلاغ</div>\n        <div style=\"font-size:24px;font-weight:bold;color:#17365d;direction:ltr;text-align:right;margin-top:5px;\">\n          {{ $('Get a row').first().json.tracking_id }}\n        </div>\n      </div>\n\n      <!-- New Status -->\n      <div style=\"background:#edf4fc;border:1px solid #dce6f2;border-radius:9px;padding:17px 20px;margin-bottom:25px;\">\n        <div style=\"font-size:12px;color:#64748b;margin-bottom:5px;\">الحالة الجديدة</div>\n        <div style=\"font-size:16px;font-weight:bold;color:#245b91;\">\n          {{ ({'Pending':'قيد الانتظار','In Progress':'قيد المعالجة','Resolved':'تم الحل'})[$('Webhook').first().json.body.status] || $('Webhook').first().json.body.status }}\n        </div>\n      </div>\n\n      <!-- Employee Reply -->\n      <h3 style=\"font-size:16px;color:#17365d;border-bottom:2px solid #e8eef5;padding-bottom:9px;margin:0 0 14px;\">\n        💬 رد الموظف\n      </h3>\n\n      <div style=\"background:#f7f9fc;border:1px solid #e5eaf0;border-radius:8px;padding:17px;margin-bottom:25px;font-size:14px;color:#526174;white-space:pre-wrap;\">\n        {{ String($('Webhook').first().json.body.employee_reply || '').replace(/\\n/g, '<br>') }}\n      </div>\n\n      <p style=\"font-size:14px;color:#526174;margin:0;text-align:center;\">\n        شكراً لاستخدامك منصتنا، ونقدّر ثقتك بنا.\n      </p>\n\n    </div>\n\n    <!-- Footer -->\n    <div style=\"background:#17365d;padding:20px;text-align:center;color:#ffffff;\">\n      <div style=\"font-size:17px;font-weight:bold;\">N-Pulse</div>\n      <div style=\"font-size:12px;color:#d9e5f3;margin-top:4px;\">\n        نظام إدارة بلاغات المواطنين\n      </div>\n    </div>\n\n  </div>\n</div>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "b0b15838-7909-421c-8d67-072de05edc6b",
+      "name": "Send Reply Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2576,
+        672
+      ],
+      "webhookId": "dc37e32d-c602-42d1-9a88-5d702340e8ed",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "e7OjknPtAhtcpHIj",
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1uPoolVFYk-DJpWonPrOPVAwvja9Asw3LUFkiYwHwEFQ",
+          "mode": "list",
+          "cachedResultName": "Neighborhood Issue Reports",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1uPoolVFYk-DJpWonPrOPVAwvja9Asw3LUFkiYwHwEFQ/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Reports",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1uPoolVFYk-DJpWonPrOPVAwvja9Asw3LUFkiYwHwEFQ/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "tracking_id": "={{ $('Get a row').first().json.tracking_id }}",
+            "status": "={{ $('Webhook').first().json.body.status }}",
+            "priority": "={{ $('Get a row').first().json.priority }}",
+            "employee_reply": "={{ $('Webhook').first().json.body.employee_reply }}",
+            "handled_by": "={{ $('Verify Employee Token').first().json.user_metadata?.full_name || $('Verify Employee Token').first().json.email }}",
+            "email_sent": "={{ ($('Send Reply Email').isExecuted && $('Send Reply Email').first().json.id) ? 'TRUE' : 'FALSE' }}",
+            "email_sent_at": "={{ ($('Send Reply Email').isExecuted && $('Send Reply Email').first().json.id) ? $now.toISO() : '' }}"
+          },
+          "matchingColumns": [
+            "tracking_id"
+          ],
+          "schema": [
+            {
+              "id": "tracking_id",
+              "displayName": "tracking_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "citizen_name",
+              "displayName": "citizen_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "phone_number",
+              "displayName": "phone_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "issue_type",
+              "displayName": "issue_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "governorate",
+              "displayName": "governorate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "location",
+              "displayName": "location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "description",
+              "displayName": "description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "citizen_urgency",
+              "displayName": "citizen_urgency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "issue_image",
+              "displayName": "issue_image",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "submitted_at",
+              "displayName": "submitted_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "department",
+              "displayName": "department",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "email_sent",
+              "displayName": "email_sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "email_sent_at",
+              "displayName": "email_sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ai_suggested_department",
+              "displayName": "ai_suggested_department",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ai_suggested_priority",
+              "displayName": "ai_suggested_priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ai_summary",
+              "displayName": "ai_summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "review_status",
+              "displayName": "review_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "priority",
+              "displayName": "priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "employee_reply",
+              "displayName": "employee_reply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "handled_by",
+              "displayName": "handled_by",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "8c1cc78c-1c38-4b96-8048-fcff36e6d4bc",
+      "name": "Update Google Sheets Backup",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2816,
+        832
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "kfEspZtFWIeoYvFd",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={ \"success\": true, \"message\": \"Done\" }",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "58c9081a-918a-4c36-89b3-b83a32f553cc",
+      "name": "Respond OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        3040,
+        832
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={ \"success\": false, \"message\": \"Invalid status or employee reply\" }",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "62de5f30-c139-4c01-80d9-dba27d88bab6",
+      "name": "Respond Invalid Update",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1920,
+        1072
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={ \"success\": false, \"message\": \"Forbidden: this report belongs to another department\" }",
+        "options": {
+          "responseCode": 403
+        }
+      },
+      "id": "69b21c78-1db2-4de6-a0f9-995364198981",
+      "name": "Respond 403",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1632,
+        1072
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={ \"success\": false, \"message\": \"Report not found\" }",
+        "options": {
+          "responseCode": 404
+        }
+      },
+      "id": "7743fba8-04b4-4570-918b-3557bc112328",
+      "name": "Respond 404",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1392,
+        1072
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={ \"success\": false, \"code\": \"SESSION_INVALID\", \"message\": \"Unauthorized: session expired or invalid, please log in again\" }",
+        "options": {
+          "responseCode": 401
+        }
+      },
+      "id": "a25178eb-a7e1-4c21-b21e-e398a012d7f6",
+      "name": "Respond 401",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        800,
+        1072
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Verify Employee Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Employee Token": {
+      "main": [
+        [
+          {
+            "node": "Is Logged-in Employee?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Logged-in Employee?": {
+      "main": [
+        [
+          {
+            "node": "Get Employee",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 401",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Employee": {
+      "main": [
+        [
+          {
+            "node": "Get a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a row": {
+      "main": [
+        [
+          {
+            "node": "Report Exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report Exists?": {
+      "main": [
+        [
+          {
+            "node": "Same Department?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 404",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Same Department?": {
+      "main": [
+        [
+          {
+            "node": "Validate Update",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 403",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Update": {
+      "main": [
+        [
+          {
+            "node": "Update Report",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Invalid Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Report": {
+      "main": [
+        [
+          {
+            "node": "Citizen Has Email?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Citizen Has Email?": {
+      "main": [
+        [
+          {
+            "node": "Send Reply Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update Google Sheets Backup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Reply Email": {
+      "main": [
+        [
+          {
+            "node": "Update Google Sheets Backup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Google Sheets Backup": {
+      "main": [
+        [
+          {
+            "node": "Respond OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "ea2f7bec-e9f6-4503-83dd-d183ce125f18",
+  "meta": {
+    "instanceId": "e9b4e4ab9de1525473ec9ccd4ee4ae4ba64687cf6c42e66315107a2cde6cfb47"
+  },
+  "nodeGroups": [],
+  "id": "HXcBfhxMttYw6OFP",
+  "tags": []
+}
