@@ -1,0 +1,210 @@
+{
+  "name": "03 N-Pulse - New Report Alert",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "new-report",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "49c4097a-8f46-4091-9bd1-a3b5abafd1ee",
+      "name": "Webhook",
+      "webhookId": "e5988406-2ec4-4041-90fa-b9a1fa80dcde"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://has-dimensional-anyway-speech.trycloudflare.com/open",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Launcher-Token",
+              "value": "NPulse-Open-7vK9mQ2xR4pL8sT6wZ3nB5hF"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        256,
+        0
+      ],
+      "id": "fbdd684a-1c68-4e3e-b1ba-b2d21b78e77b",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.email }}",
+        "subject": "=بلاغ جديد - {{ $('Webhook').item.json.body.record.tracking_id }}",
+        "message": "=\n<div dir=\"rtl\" style=\"font-family:Arial,Tahoma,sans-serif;background-color:#f3f6fa;padding:30px 15px;color:#263445;line-height:1.8;\">\n\n  <div style=\"max-width:620px;margin:auto;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e5eaf0;\">\n\n    <div style=\"background:#17365d;padding:28px 30px;text-align:right;color:#ffffff;\">\n      <div style=\"font-size:23px;font-weight:bold;letter-spacing:1px;\">N-PULSE</div>\n      <div style=\"font-size:19px;font-weight:bold;margin-top:12px;\">إشعار بلاغ جديد 🔔</div>\n      <div style=\"font-size:13px;color:#d9e5f3;margin-top:5px;\">تم استلام بلاغ جديد ويحتاج إلى المتابعة</div>\n    </div>\n\n    <div style=\"padding:28px 25px;\">\n\n      <p style=\"font-size:15px;margin:0 0 22px;\">مرحباً،</p>\n      <p style=\"font-size:14px;margin:0 0 24px;color:#526174;\">\n        تم تسجيل بلاغ جديد عبر نظام N-Pulse. يرجى الاطلاع على التفاصيل أدناه ومتابعة البلاغ.\n      </p>\n\n      <div style=\"background:#f0f5fb;border:1px solid #dce6f2;border-radius:9px;padding:17px 20px;margin-bottom:25px;\">\n        <div style=\"font-size:12px;color:#64748b;\">رقم البلاغ</div>\n        <div style=\"font-size:23px;font-weight:bold;color:#17365d;direction:ltr;text-align:right;\">\n          {{ $('Webhook').item.json.body.record.tracking_id }}\n        </div>\n        <div style=\"margin-top:8px;font-size:13px;color:#475569;\">\n          الحالة: {{ $('Webhook').item.json.body.record.status }}\n        </div>\n      </div>\n\n      <h3 style=\"font-size:16px;color:#17365d;border-bottom:2px solid #e8eef5;padding-bottom:9px;margin:0 0 14px;\">\n        تفاصيل البلاغ\n      </h3>\n\n      <table style=\"width:100%;border-collapse:collapse;font-size:14px;margin-bottom:25px;\">\n        <tr><td style=\"padding:10px;background:#f7f9fc;width:35%;color:#64748b;\">نوع البلاغ</td><td style=\"padding:10px;border-bottom:1px solid #edf0f4;\">{{ $('Webhook').item.json.body.record.issue_type }}</td></tr>\n        <tr><td style=\"padding:10px;background:#f7f9fc;color:#64748b;\">تاريخ الاستلام</td><td style=\"padding:10px;border-bottom:1px solid #edf0f4;direction:ltr;text-align:right;\">{{ $('Webhook').item.json.body.record.created_at }}</td></tr>\n      </table>\n\n      <h3 style=\"font-size:16px;color:#17365d;border-bottom:2px solid #e8eef5;padding-bottom:9px;margin:0 0 14px;\">\n        بيانات المواطن\n      </h3>\n\n      <table style=\"width:100%;border-collapse:collapse;font-size:14px;margin-bottom:25px;\">\n        <tr><td style=\"padding:10px;background:#f7f9fc;width:35%;color:#64748b;\">الاسم</td><td style=\"padding:10px;border-bottom:1px solid #edf0f4;\">{{ $('Webhook').item.json.body.record.citizen_name }}</td></tr>\n        <tr><td style=\"padding:10px;background:#f7f9fc;color:#64748b;\">رقم الهاتف</td><td style=\"padding:10px;border-bottom:1px solid #edf0f4;direction:ltr;text-align:right;\">{{ $('Webhook').item.json.body.record.phone_number }}</td></tr>\n      </table>\n\n      <h3 style=\"font-size:16px;color:#17365d;border-bottom:2px solid #e8eef5;padding-bottom:9px;margin:0 0 14px;\">\n        موقع البلاغ\n      </h3>\n\n      <table style=\"width:100%;border-collapse:collapse;font-size:14px;margin-bottom:25px;\">\n        <tr><td style=\"padding:10px;background:#f7f9fc;width:35%;color:#64748b;\">المحافظة</td><td style=\"padding:10px;border-bottom:1px solid #edf0f4;\">{{ $('Webhook').item.json.body.record.governorate }}</td></tr>\n        <tr><td style=\"padding:10px;background:#f7f9fc;color:#64748b;\">المنطقة</td><td style=\"padding:10px;border-bottom:1px solid #edf0f4;\">{{ $('Webhook').item.json.body.record.location }}</td></tr>\n      </table>\n\n      <h3 style=\"font-size:16px;color:#17365d;border-bottom:2px solid #e8eef5;padding-bottom:9px;margin:0 0 14px;\">\n        وصف المشكلة\n      </h3>\n\n      <div style=\"background:#f7f9fc;border:1px solid #e5eaf0;border-radius:8px;padding:16px;margin-bottom:25px;font-size:14px;white-space:pre-wrap;\">\n        {{ $('Webhook').item.json.body.record.description }}\n      </div>\n\n      <div style=\"background:#edf4fc;border-right:4px solid #2f6fae;padding:13px 16px;font-size:13px;color:#42566e;border-radius:4px;\">\n        يرجى مراجعة البلاغ والبدء بمتابعته وتحديث حالته عبر نظام N-Pulse.\n      </div>\n\n    </div>\n\n    <div style=\"background:#17365d;padding:18px;text-align:center;color:#ffffff;\">\n      <div style=\"font-size:16px;font-weight:bold;\">N-Pulse</div>\n      <div style=\"font-size:12px;color:#d9e5f3;\">نظام إدارة بلاغات المواطنين</div>\n    </div>\n\n  </div>\n</div>\n",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        848,
+        0
+      ],
+      "id": "c0d2f283-cbf8-4aaa-a8e6-24987884c45f",
+      "name": "Send a message",
+      "webhookId": "985f9d25-a7b2-47be-b085-ee6570fae287",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "e7OjknPtAhtcpHIj",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "employees",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "department_id",
+              "keyValue": "={{ $('Webhook').item.json.body.record.department_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        544,
+        0
+      ],
+      "id": "4bfed936-3126-445a-b6bd-07811795474f",
+      "name": "Get a row",
+      "credentials": {
+        "supabaseApi": {
+          "id": "ERrRAf8S8ivE1JD4",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "# 🔔 New Report → Employee Notification\n**Trigger:** `POST /webhook/new-report` (database webhook, payload in `body.record`)\n\n**Flow:** 📥 Receive → ⚙️ Launcher + Recipient lookup → 📧 Email\n\n| Step | Node | Purpose |\n|---|---|---|\n| 1 | Webhook | receive the new report record |\n| 2 | HTTP Request | call the launcher service (`/open`) |\n| 3 | Get a row | find the employee by `department_id` |\n| 4 | Send a message | email the employee the report details (Arabic RTL) |",
+        "height": 320,
+        "width": 1168
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -112,
+        -528
+      ],
+      "id": "90624bc5-343b-49f6-bdae-d3ee5de5abb6",
+      "name": "Note 0 - Overview"
+    },
+    {
+      "parameters": {
+        "content": "## 📥 1. Receive\nWebhook receives the new report record from the database.",
+        "height": 420,
+        "width": 288,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -112,
+        -192
+      ],
+      "id": "f05608af-7030-42d4-a27f-812b5eed60a6",
+      "name": "Note 1 - Receive Report"
+    },
+    {
+      "parameters": {
+        "content": "## ⚙️ 2. Launcher + Recipient Lookup\n**HTTP Request** calls the launcher service with an auth header.\n**Get a row** loads the employee from `employees` by the report's `department_id`.",
+        "height": 420,
+        "width": 480,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        208,
+        -192
+      ],
+      "id": "35556daf-f262-456c-90ae-ae1c5f489e05",
+      "name": "Note 2 - Launcher and Recipient"
+    },
+    {
+      "parameters": {
+        "content": "## 📧 3. Notify Employee\nGmail sends a new-report alert: tracking ID, status, type, date, citizen data, location and description.",
+        "height": 420,
+        "width": 336,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        720,
+        -192
+      ],
+      "id": "08ae4f5c-6409-4b99-8f2f-31eb14ca51dc",
+      "name": "Note 3 - Notify Employee"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Get a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a row": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "9bb3f5f0-376e-4d14-8c92-ab8a6ff8a3dd",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e9b4e4ab9de1525473ec9ccd4ee4ae4ba64687cf6c42e66315107a2cde6cfb47"
+  },
+  "nodeGroups": [],
+  "id": "qJG0oiowsa6XNqYp",
+  "tags": []
+}
